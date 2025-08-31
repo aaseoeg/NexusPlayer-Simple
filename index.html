@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Nexus Player</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        :root{--sidebar-width:250px;--primary-bg:#121212;--secondary-bg:#181818;--tertiary-bg:#282828;--text-primary:#e0e0e0;--text-secondary:#aaa;--accent-color:#007bff;--border-color:#333}body.light-theme{--primary-bg:#f5efe6;--secondary-bg:#e8dfca;--tertiary-bg:#fff;--text-primary:#4f453c;--text-secondary:#a99985;--accent-color:#d9534f;--border-color:#ddd}body{background:var(--primary-bg);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0;overflow:hidden;transition:background-color .3s,color .3s}*{box-sizing:border-box}button{cursor:pointer;background:#333;border:none;color:white;border-radius:5px;padding:8px 12px;transition:background-color .2s}button:hover{background:#444}button:disabled{background:#555;color:#888;cursor:not-allowed}ul{list-style:none;padding:0;margin:0}h1,h2,h3{margin:0 0 1rem 0}hr{border:none;border-top:1px solid var(--border-color);margin:1.5rem 0}.app-layout{display:flex;direction:rtl}.sidebar{width:var(--sidebar-width);height:100vh;background:var(--secondary-bg);padding:1.5rem;flex-shrink:0}.main-content{flex-grow:1;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:0}.sidebar-logo h2{margin-bottom:2rem}.nav-item{padding:1rem;border-radius:8px;margin-bottom:.5rem;cursor:pointer;transition:background-color .2s}.nav-item:hover{background:var(--tertiary-bg)}.nav-item.active{background:var(--accent-color);color:white;font-weight:bold}.page{display:none;height:100%;flex-direction:column}.page.active{display:flex}.page-header{padding:1.5rem;padding-bottom:1rem;flex-shrink:0;display:flex;justify-content:space-between;align-items:center}.scrollable-content{overflow-y:auto;flex-grow:1;padding:0 1.5rem 1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1.5rem}.card{position:relative;background:var(--tertiary-bg);border-radius:8px;overflow:hidden;transition:transform .2s;cursor:pointer}.card:hover{transform:translateY(-5px);box-shadow:0 8px 16px rgba(0,0,0,.3)}.delete-btn{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.7);border-radius:50%;width:28px;height:28px;font-size:16px;line-height:28px;text-align:center;opacity:0;transition:opacity .2s;z-index:2}.card:hover .delete-btn{opacity:1}.card-poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--primary-bg)}.card-title{padding:1rem;font-size:.9rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.list-item{display:flex;align-items:center;padding:.75rem;border-radius:8px;transition:background-color .2s;cursor:pointer}.list-item:hover{background-color:var(--tertiary-bg)}.list-item-logo{width:50px;height:50px;border-radius:4px;margin-left:1rem;background-color:var(--primary-bg);object-fit:contain;flex-shrink:0}.list-item-info h3{font-size:1rem;margin:0}.list-item-info p{margin:.25rem 0 0;color:var(--text-secondary);font-size:.8rem}.settings-section li{display:flex;justify-content:space-between;align-items:center;padding:.75rem;border-bottom:1px solid var(--border-color)}.settings-section input{width:60%;padding:8px;background:#333;border:1px solid #555;color:white;border-radius:5px}.player-view{position:fixed;top:0;left:0;width:100vw;height:100vh;background:#000;z-index:100;display:none}.player-view video{width:100%;height:100%}.back-button{position:absolute;top:20px;right:20px;z-index:110}.audio-player-bar{position:fixed;bottom:0;left:0;width:100%;background:var(--secondary-bg);padding:10px;box-sizing:border-box;display:none;align-items:center;z-index:50}.theme-selector button{font-size:1.5rem;padding:5px 10px}.theme-selector button.active{border:2px solid var(--accent-color)}
+        /* --- جديد: تنسيقات البث المباشر المحسنة --- */
+        .tv-layout{display:flex;height:100%;gap:1.5rem;padding-top:1.5rem}
+        .tv-categories{width:200px;flex-shrink:0;overflow-y:auto;padding-left:1rem}
+        .tv-category-btn{display:block;width:100%;text-align:right;padding:1rem;border-radius:8px;margin-bottom:.5rem;font-size:1rem;background:var(--tertiary-bg)}
+        .tv-category-btn.active{background:var(--accent-color);color:white}
+        .tv-grid-area{flex-grow:1;overflow-y:auto;padding-right:1rem}
+        .tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1.5rem}
+        .tv-card{background:transparent;border-radius:8px;overflow:hidden;transition:all .2s;cursor:pointer;position:relative}
+        .tv-card:hover .tv-card-logo{transform:scale(1.1)}
+        .tv-card-logo-wrapper{width:100%;aspect-ratio:16/9;background-color:var(--tertiary-bg);display:flex;justify-content:center;align-items:center;padding:1rem;border-radius:8px}
+        .tv-card-logo{max-width:90%;max-height:90%;object-fit:contain;transition:transform .2s}
+        .tv-card-name{padding-top:.75rem;text-align:center;font-size:.85rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    </style>
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-logo"><h2 data-i18n="app_title">Nexus Player</h2></div>
+            <ul class="sidebar-nav">
+                <li class="nav-item active" data-page="library-page" data-i18n="nav_library">📚 المكتبة</li>
+                <li class="nav-item" data-page="tv-page" data-i18n="nav_tv">📺 البث المباشر</li>
+                <li class="nav-item" data-page="radio-page" data-i18n="nav_radio">📻 الراديو</li>
+                <li class="nav-item" data-page="settings-page" data-i18n="nav_settings">⚙️ الإعدادات</li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <div id="library-page" class="page active"><div id="library-content" class="scrollable-content"></div></div>
+            <div id="tv-page" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="tv_title">البث المباشر</h1>
+                    <input type="text" id="tv-search-input" placeholder="ابحث في القنوات المعروضة..." style="width: 300px; direction: rtl;">
+                </div>
+                <div class="tv-layout">
+                    <div id="tv-categories" class="tv-categories"></div>
+                    <div id="tv-grid" class="tv-grid-area"><p>...اختر تصنيفاً من القائمة</p></div>
+                </div>
+            </div>
+            <div id="radio-page" class="page"><div class="page-header"><h1 data-i18n="radio_title">الراديو العالمي</h1></div><div id="radio-list" class="scrollable-content"></div></div>
+            <div id="settings-page" class="page">
+                <div class="scrollable-content">
+                    <h1 data-i18n="settings_title">الإعدادات</h1>
+                    <div class="settings-section"><h3 data-i18n="settings_language">اللغة</h3><div id="language-selector"><button data-lang="ar">العربية</button><button data-lang="en">English</button><button data-lang="fr">Français</button></div></div><hr>
+                    <div class="settings-section"><h3 data-i18n="settings_theme">المظهر</h3><div class="theme-selector"><button data-theme="dark-theme">🌙</button><button data-theme="light-theme">☀️</button></div></div><hr>
+                    <div class="settings-section"><h3 data-i18n="settings_library_folders">مجلدات المكتبة</h3><ul id="folders-list"></ul><button id="add-folder-btn" data-i18n="settings_add_folder">+ إضافة مجلد</button><button id="scan-folders-btn" data-i18n="settings_scan_now">🔍 امسح الآن</button></div><hr>
+                    <div class="settings-section"><h3 data-i18n="settings_m3u">قائمة البث المباشر (M3U)</h3><input type="text" id="m3u-url-input" data-i18n-placeholder="settings_m3u_placeholder"><button id="save-m3u-btn" data-i18n="settings_m3u_save">حفظ</button></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="player-view" class="player-view"><button id="back-btn" class="back-button">←</button><video id="video-player" controls></video></div>
+    <div id="audio-player-bar" class="audio-player-bar"><p id="now-playing-info"></p><audio id="audio-player" controls></audio></div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        const path = require('path');
+
+        // --- 1. تعريف العناصر ---
+        const navItems = document.querySelectorAll('.nav-item'), pages = document.querySelectorAll('.page'), libraryContent = document.getElementById('library-content'), playerView = document.getElementById('player-view'), videoPlayer = document.getElementById('video-player'), backBtn = document.getElementById('back-btn'), radioList = document.getElementById('radio-list'), audioPlayerBar = document.getElementById('audio-player-bar'), audioPlayer = document.getElementById('audio-player'), nowPlayingInfo = document.getElementById('now-playing-info'), foldersList = document.getElementById('folders-list'), addFolderBtn = document.getElementById('add-folder-btn'), scanFoldersBtn = document.getElementById('scan-folders-btn'), m3uUrlInput = document.getElementById('m3u-url-input'), saveM3uBtn = document.getElementById('save-m3u-btn'), languageSelector = document.getElementById('language-selector'), themeSelector = document.querySelector('.theme-selector'), tvGrid = document.getElementById('tv-grid'), tvCategories = document.getElementById('tv-categories'), tvSearchInput = document.getElementById('tv-search-input');
+        
+        // --- 2. إدارة الحالة (State) ---
+        let library = [], settings = { libraryFolders: [], m3uUrl: '', lang: 'ar', theme: 'dark-theme' }, hls = new Hls(), allChannelsCache = {};
+        const TV_CATEGORIES = [
+            { name: '🇪🇬 مصر', url: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
+            { name: '🇸🇦 السعودية', url: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
+            { name: '🇦🇪 الإمارات', url: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
+            { name: '📰 أخبار عالمية', url: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
+            { name: '🎬 أفلام عالمية', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+            { name: '⚽ رياضة عالمية', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+        ];
+        
+        // --- 3. التهيئة ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            library = await ipcRenderer.invoke('load-library');
+            settings = await ipcRenderer.invoke('load-settings');
+            applyLanguage(settings.lang || 'ar');
+            applyTheme(settings.theme || 'dark-theme');
+            renderLibrary();
+            renderSettings();
+            if (settings.m3uUrl) m3uUrlInput.value = settings.m3uUrl;
+            renderTvCategories(); // فقط عرض الفلاتر
+            fetchRadioStations();
+        });
+
+        // --- 4. منطق التنقل والواجهة ---
+        navItems.forEach(item => item.addEventListener('click', () => { navItems.forEach(i => i.classList.remove('active')); pages.forEach(p => p.classList.remove('active')); item.classList.add('active'); document.getElementById(item.dataset.page).classList.add('active'); }));
+        const i18n = { ar: { app_title: "Nexus Player", nav_library: "📚 المكتبة", nav_tv: "📺 البث المباشر", nav_radio: "📻 الراديو", nav_settings: "⚙️ الإعدادات", library_add_file: "+ إضافة ملف", tv_title: "البث المباشر", radio_title: "الراديو العالمي", settings_title: "الإعدادات", settings_language: "اللغة", settings_theme: "المظهر", settings_library_folders: "مجلدات المكتبة", settings_add_folder: "+ إضافة مجلد", settings_scan_now: "🔍 امسح الآن", settings_m3u: "قائمة البث المباشر", settings_m3u_placeholder: "أدخل رابطاً لتجاوز القوائم المدمجة", settings_m3u_save: "حفظ" }, en: { app_title: "Nexus Player", nav_library: "📚 Library", nav_tv: "📺 Live TV", nav_radio: "📻 Radio", nav_settings: "⚙️ Settings", library_add_file: "+ Add File", tv_title: "Live TV", radio_title: "Global Radio", settings_title: "Settings", settings_language: "Language", settings_theme: "Theme", settings_library_folders: "Library Folders", settings_add_folder: "+ Add Folder", settings_scan_now: "🔍 Scan Now", settings_m3u: "Live TV Playlist", settings_m3u_placeholder: "Enter a URL to override built-in lists", settings_m3u_save: "Save" }, fr: { app_title: "Nexus Player", nav_library: "📚 Bibliothèque", nav_tv: "📺 TV en Direct", nav_radio: "📻 Radio", nav_settings: "⚙️ Paramètres", library_add_file: "+ Ajouter Fichier", tv_title: "TV en Direct", radio_title: "Radio Mondiale", settings_title: "Paramètres", settings_language: "Langue", settings_theme: "Thème", settings_library_folders: "Dossiers Bibliothèque", settings_add_folder: "+ Ajouter Dossier", settings_scan_now: "🔍 Scanner", settings_m3u: "Liste de Lecture TV", settings_m3u_placeholder: "Entrez une URL", settings_m3u_save: "Enregistrer" } };
+        function applyLanguage(lang) { document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (i18n[lang]?.[key]) el.textContent = i18n[lang][key]; }); document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { const key = el.dataset.i18nPlaceholder; if (i18n[lang]?.[key]) el.placeholder = i18n[lang][key]; }); document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.querySelector('.app-layout').style.direction = lang === 'ar' ? 'rtl' : 'ltr'; }
+        function applyTheme(theme) { document.body.className = theme; }
+        
+        // --- 5. منطق المكتبة والمشغل المحلي ---
+        function renderLibrary() { libraryContent.innerHTML = ''; const header = document.createElement('div'); header.className = 'page-header'; header.innerHTML = `<h1 data-i18n="nav_library">المكتبة</h1><button id="add-file-btn" data-i18n="library_add_file">+ إضافة ملف</button>`; libraryContent.appendChild(header); const grid = document.createElement('div'); grid.className = 'grid library-grid'; library.forEach(item => grid.appendChild(createCard(item))); libraryContent.appendChild(grid); document.getElementById('add-file-btn').addEventListener('click', onAddFileClick); libraryContent.addEventListener('click', onLibraryClick); applyLanguage(settings.lang); }
+        function createCard(item) { const card = document.createElement('div'); card.className = 'card media-card'; card.innerHTML = `<button class="delete-btn" data-filepath="${item.filePath}">X</button><img src="file://${item.posterUrl.replace(/\\/g, '/')}" class="card-poster media-card-poster"><div class="card-title media-card-title"><h3>${item.title}</h3></div>`; card.addEventListener('click', e => { if (!e.target.classList.contains('delete-btn')) playFile(item.filePath); }); return card; }
+        function playFile(filePath) { if (!filePath) return; playerView.style.display = 'block'; if (Hls.isSupported() && (filePath.includes('.m3u8') || filePath.includes('.ts'))) { hls.loadSource(filePath); hls.attachMedia(videoPlayer); } else { hls.detachMedia(); videoPlayer.src = filePath; videoPlayer.play(); } }
+        async function onAddFileClick() { const addBtn = document.getElementById('add-file-btn'); addBtn.disabled = true; const file = await ipcRenderer.invoke('dialog:openFile'); if (file) { try { const thumb = await ipcRenderer.invoke('generate-thumbnail', file); library.push({ filePath: file, title: path.basename(file), posterUrl: thumb }); await ipcRenderer.invoke('save-library', library); renderLibrary(); } catch (e) {} } addBtn.disabled = false; }
+        async function onLibraryClick(e) { if (e.target.classList.contains('delete-btn')) { const filePathToDelete = e.target.dataset.filepath; library = library.filter(item => item.filePath !== filePathToDelete); await ipcRenderer.invoke('save-library', library); renderLibrary(); } }
+        backBtn.addEventListener('click', () => { playerView.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = ''; hls.stopLoad(); });
+
+        // --- 6. منطق الراديو ---
+        async function fetchRadioStations() { try { const r = await fetch('https://de1.api.radio-browser.info/json/stations/search?limit=200&countrycode=EG&hidebroken=true&order=votes&reverse=true'); const stations = await r.json(); radioList.innerHTML = ''; stations.forEach(s => { const el = document.createElement('div'); el.className = 'list-item radio-station'; el.innerHTML = `<img src="${s.favicon || 'data:,'}" class="list-item-logo" alt=""><div class="list-item-info"><h3>${s.name}</h3><p>${s.tags}</p></div>`; el.addEventListener('click', () => playRadio(s)); radioList.appendChild(el); }); } catch (e) { radioList.innerHTML = '<p>فشل تحميل محطات الراديو.</p>'; } }
+        function playRadio(station) { audioPlayerBar.style.display = 'flex'; nowPlayingInfo.textContent = `تشغيل الآن: ${station.name}`; audioPlayer.src = station.url_resolved; audioPlayer.play(); }
+
+        // --- 7. منطق الإعدادات ---
+        function renderSettings() { foldersList.innerHTML = ''; if (settings.libraryFolders.length === 0) foldersList.innerHTML = '<li>لا توجد مجلدات.</li>'; else settings.libraryFolders.forEach((folder, index) => { const li = document.createElement('li'); li.innerHTML = `<span>${folder}</span><button class="remove-folder-btn" data-index="${index}">X</button>`; foldersList.appendChild(li); }); }
+        addFolderBtn.addEventListener('click', async () => { const folder = await ipcRenderer.invoke('select-folder'); if (folder && !settings.libraryFolders.includes(folder)) { settings.libraryFolders.push(folder); await ipcRenderer.invoke('save-settings', settings); renderSettings(); } });
+        foldersList.addEventListener('click', async (e) => { if (e.target.classList.contains('remove-folder-btn')) { const i = parseInt(e.target.dataset.index); settings.libraryFolders.splice(i, 1); await ipcRenderer.invoke('save-settings', settings); renderSettings(); } });
+        scanFoldersBtn.addEventListener('click', async () => { scanFoldersBtn.textContent = '...'; scanFoldersBtn.disabled = true; const files = await ipcRenderer.invoke('scan-folders', settings.libraryFolders); let count = 0; for (const file of files) { if (!library.some(item => item.filePath === file)) { try { const thumb = await ipcRenderer.invoke('generate-thumbnail', file); library.push({ filePath: file, title: path.basename(file), posterUrl: thumb }); count++; } catch (e) {} } } if (count > 0) { await ipcRenderer.invoke('save-library', library); renderLibrary(); } alert(`اكتمل المسح! تمت إضافة ${count} ملفات جديدة.`); scanFoldersBtn.textContent = '🔍'; scanFoldersBtn.disabled = false; });
+        languageSelector.addEventListener('click', async (e) => { if (e.target.tagName === 'BUTTON') { settings.lang = e.target.dataset.lang; await ipcRenderer.invoke('save-settings', settings); applyLanguage(settings.lang); } });
+        themeSelector.addEventListener('click', async (e) => { if (e.target.tagName === 'BUTTON') { settings.theme = e.target.dataset.theme; await ipcRenderer.invoke('save-settings', settings); applyTheme(settings.theme); } });
+        
+        // --- 8. منطق البث المباشر (المحسن للأداء) ---
+        saveM3uBtn.addEventListener('click', async () => {
+            const url = m3uUrlInput.value.trim();
+            settings.m3uUrl = url;
+            await ipcRenderer.invoke('save-settings', settings);
+            allChannelsCache = {}; // مسح الذاكرة المؤقتة
+            renderTvCategories(); // إعادة عرض الفلاتر
+            tvGrid.innerHTML = '<p>تم تحديث الرابط. اختر تصنيفاً لعرض القنوات.</p>';
+            alert('تم حفظ الإعدادات!');
+        });
+
+        function renderTvCategories() {
+            tvCategories.innerHTML = '';
+            const customListBtn = document.createElement('button');
+            customListBtn.className = 'tv-category-btn';
+            customListBtn.textContent = '⭐ قائمتي الخاصة';
+            customListBtn.addEventListener('click', async () => {
+                document.querySelectorAll('.tv-category-btn.active').forEach(b => b.classList.remove('active'));
+                customListBtn.classList.add('active');
+                if (settings.m3uUrl) {
+                    await loadAndRenderChannels('قائمتي الخاصة', settings.m3uUrl);
+                } else {
+                    tvGrid.innerHTML = '<p>الرجاء إضافة رابط M3U خاص بك في الإعدادات.</p>';
+                }
+            });
+            tvCategories.appendChild(customListBtn);
+            tvCategories.appendChild(document.createElement('hr'));
+
+            TV_CATEGORIES.forEach(category => {
+                const btn = document.createElement('button');
+                btn.className = 'tv-category-btn';
+                btn.textContent = category.name;
+                btn.addEventListener('click', async () => {
+                    document.querySelectorAll('.tv-category-btn.active').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    await loadAndRenderChannels(category.name, category.url);
+                });
+                tvCategories.appendChild(btn);
+            });
+        }
+        
+        async function loadAndRenderChannels(categoryName, url) {
+            tvGrid.innerHTML = '<p>...جاري التحميل</p>';
+            let channels = [];
+            if (allChannelsCache[categoryName]) {
+                channels = allChannelsCache[categoryName];
+            } else {
+                channels = await ipcRenderer.invoke('parse-m3u-url', url) || [];
+                allChannelsCache[categoryName] = channels;
+            }
+            renderTvChannels(channels);
+        }
+
+        function renderTvChannels(channels) {
+            tvGrid.innerHTML = '';
+            const searchTerm = tvSearchInput.value.toLowerCase();
+            const channelsToRender = channels.filter(c => c.name.toLowerCase().includes(searchTerm));
+            
+            channelsToRender.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            if (channelsToRender.length === 0) {
+                tvGrid.innerHTML = '<p>لا توجد قنوات تطابق بحثك.</p>';
+                return;
+            }
+            channelsToRender.forEach(channel => {
+                const card = document.createElement('div');
+                card.className = 'card tv-card';
+                card.innerHTML = `<div class="tv-card-logo-wrapper"><img src="${channel.logo || 'data:,'}" class="tv-card-logo" alt=""></div><div class="card-title tv-card-name"><h3>${channel.name}</h3></div>`;
+                card.addEventListener('click', () => playFile(channel.url));
+                tvGrid.appendChild(card);
+            });
+        }
+        
+        tvSearchInput.addEventListener('input', () => {
+            const activeCategoryBtn = document.querySelector('.tv-category-btn.active');
+            if (activeCategoryBtn) {
+                const categoryName = activeCategoryBtn.textContent;
+                renderTvChannels(allChannelsCache[categoryName] || []);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "nexusplayer-simple",
+  "version": "1.0.0",
+  "description": "A simple yet powerful media player.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "electron": "^28.2.3",
+    "fluent-ffmpeg": "^2.1.2"
+  }
+}
